@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard - Edu Chatbot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('dashboard') }}">Edu Chatbot</a>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <span class="navbar-text me-3">Hello, {{ name }}</span>
+        </li>
+        <li class="nav-item">
+          <a class="btn btn-outline-light" href="{{ url_for('logout') }}">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container mt-4">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-info">
+          {{ messages[0] }}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Upload PDF -->
+    <div class="card mb-4">
+      <div class="card-header">Upload Your Study PDF</div>
+      <div class="card-body">
+        <form action="/upload" method="POST" enctype="multipart/form-data" class="d-flex align-items-center gap-2">
+          <input class="form-control" type="file" id="pdfFile" name="pdf_file" accept=".pdf" required />
+          <button class="btn btn-primary" type="submit">Upload PDF</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Chat Form with Voice Recognition -->
+    <div class="card mb-4">
+      <div class="card-header">Ask a Question</div>
+      <div class="card-body">
+        <form action="/ask" method="POST" class="d-flex gap-2">
+          <input
+            type="text"
+            name="question"
+            id="question"
+            class="form-control"
+            placeholder="Ask a robotics or ML question"
+            required
+            autocomplete="off"
+          />
+          <button type="button" class="btn btn-secondary" id="mic-btn" title="Speak your question">
+            🎤
+          </button>
+          <button type="submit" class="btn btn-success">Ask</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Chat History -->
+    <div class="card mb-4">
+      <div class="card-header">Chat History</div>
+      <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+        {% if chat_history %}
+          {% for turn in chat_history %}
+            <div class="mb-3">
+              <strong>You:</strong> {{ turn.question }}<br />
+              <strong>Bot:</strong> {{ turn.answer|safe }}
+              <hr />
+            </div>
+          {% endfor %}
+        {% else %}
+          <p>No previous questions yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const micBtn = document.getElementById('mic-btn');
+    const questionInput = document.getElementById('question');
+    let recognition;
+
+    if ('webkitSpeechRecognition' in window) {
+      recognition = new webkitSpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      micBtn.onclick = function(e) {
+        e.preventDefault();
+        recognition.start();
+      };
+
+      recognition.onresult = function(event) {
+        if (event.results.length > 0) {
+          questionInput.value = event.results[0][0].transcript;
+        }
+      };
+
+      recognition.onerror = function(event) {
+        alert("Speech recognition error: " + event.error);
+      };
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = "Speech recognition not supported in this browser.";
+    }
+  </script>
+
+</body>
+</html>
+
